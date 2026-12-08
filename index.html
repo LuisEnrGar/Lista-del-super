@@ -1,0 +1,1180 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gotham SuperLista</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    
+    <!-- Librerías para generar PDF -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
+
+    <!-- Google Fonts: Orbitron -->
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            background-color: #000;
+            overflow-x: hidden;
+        }
+        
+        /* 1. CIELO NOCTURNO PROFUNDO */
+        .sky-background {
+            position: fixed;
+            top: 0; left: 0; width: 100vw; height: 100vh;
+            background: radial-gradient(ellipse at bottom, #1e293b 0%, #020617 50%, #000000 100%);
+            z-index: -5;
+        }
+
+        /* 2. NUBES NOCTURNAS ANIMADAS */
+        .css-clouds {
+            position: fixed;
+            top: 0; left: 0; width: 100vw; height: 100vh;
+            z-index: -4; pointer-events: none;
+        }
+        .cloud {
+            position: absolute;
+            background: radial-gradient(circle, rgba(148, 163, 184, 0.1) 0%, rgba(51, 65, 85, 0.05) 40%, transparent 70%);
+            border-radius: 50%;
+            filter: blur(25px);
+            animation: floatClouds linear infinite;
+        }
+        .c1 { width: 120vw; height: 60vh; top: 10vh; left: 100vw; animation-duration: 80s; }
+        .c2 { width: 150vw; height: 80vh; top: -10vh; left: 100vw; animation-duration: 110s; animation-delay: -30s; }
+        .c3 { width: 100vw; height: 50vh; top: 40vh; left: 100vw; animation-duration: 90s; animation-delay: -50s; }
+        .c4 { width: 130vw; height: 70vh; top: 20vh; left: 100vw; animation-duration: 130s; animation-delay: -70s; }
+
+        @keyframes floatClouds {
+            from { transform: translateX(20vw); }
+            to { transform: translateX(-150vw); }
+        }
+
+        /* 3. BATI-SEÑAL Y REFLECTOR ROTATIVO */
+        .searchlight-container {
+            position: fixed;
+            bottom: -20vh;
+            left: 50%;
+            width: 100vw; 
+            height: 120vh;
+            margin-left: -50vw;
+            z-index: -3;
+            pointer-events: none;
+            transform-origin: bottom center;
+            animation: sweepSearchlight 18s ease-in-out infinite alternate;
+        }
+        .beam {
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 40vw; 
+            min-width: 300px;
+            height: 100%;
+            background: linear-gradient(to top, rgba(253, 224, 71, 0.15) 0%, rgba(253, 224, 71, 0.05) 50%, transparent 100%);
+            clip-path: polygon(48% 100%, 52% 100%, 85% 0, 15% 0);
+        }
+        .signal-projection {
+            position: absolute;
+            top: 15vh;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 250px;
+            height: 250px;
+            background: radial-gradient(circle, rgba(253, 224, 71, 0.5) 0%, rgba(253, 224, 71, 0.15) 40%, transparent 65%);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 0 60px rgba(253, 224, 71, 0.15);
+            animation: pulseLight 4s ease-in-out infinite alternate;
+        }
+        .bat-svg {
+            width: 130px;
+            fill: #000;
+            filter: drop-shadow(0 0 15px rgba(253, 224, 71, 0.8));
+        }
+
+        @keyframes sweepSearchlight {
+            0% { transform: rotate(-25deg); }
+            50% { transform: rotate(15deg); }
+            100% { transform: rotate(-10deg); }
+        }
+        @keyframes pulseLight {
+            0% { opacity: 0.7; transform: translateX(-50%) scale(0.95); }
+            100% { opacity: 1; transform: translateX(-50%) scale(1.05); }
+        }
+
+        /* EFECTO DE SCANLINES */
+        .scanlines {
+            position: fixed;
+            top: 0; left: 0; width: 100vw; height: 100vh;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.15) 50%);
+            background-size: 100% 4px;
+            pointer-events: none;
+            z-index: 9999;
+            opacity: 0.3;
+        }
+
+        /* PANELES GOTHAM */
+        .gotham-panel {
+            background: linear-gradient(135deg, rgba(15, 23, 42, 0.8), rgba(0, 0, 0, 0.9));
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(253, 224, 71, 0.15);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.9), inset 0 0 15px rgba(255, 255, 255, 0.02);
+        }
+        .text-bat-yellow {
+            color: #fde047;
+            text-shadow: 0 0 10px rgba(253, 224, 71, 0.4);
+        }
+        .font-orbitron {
+            font-family: 'Orbitron', sans-serif;
+        }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        
+        @keyframes slideIn {
+            from { transform: translateY(100%); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        .toast-animation { animation: slideIn 0.3s ease-out forwards; }
+
+        /* ===== AMBIENTE GOTHAM: nubes, lluvia, rayos, ciudad ===== */
+        .sky-background{z-index:-8;background:radial-gradient(ellipse at 50% 100%,#233047 0%,#0a1020 45%,#02040a 100%)}
+        .sky-background::after{content:"";position:absolute;inset:0;background:linear-gradient(to bottom,rgba(0,0,0,.65),transparent 55%)}
+        .cl{position:fixed;top:0;left:0;height:62vh;width:calc(100vw + var(--w));background-size:var(--w) 100%;background-repeat:repeat-x;z-index:-6;pointer-events:none;animation:clmove var(--t) linear infinite;will-change:transform}
+        @keyframes clmove{to{transform:translateX(calc(-1 * var(--w)))}}
+        .cl1{--w:900px;--t:150s;opacity:.55;top:-4vh}
+        .cl2{--w:1400px;--t:95s;opacity:.8;top:2vh;filter:brightness(.8)}
+        .cl3{--w:2000px;--t:60s;top:-8vh;filter:brightness(.6)}
+        .amb{position:fixed;left:0;pointer-events:none}
+        #bolt{top:0;z-index:-5;opacity:0;transition:opacity .25s}
+        .searchlight-container{z-index:-4}
+        .beam{background:linear-gradient(to top,rgba(255,238,160,.42),rgba(253,224,71,.16) 45%,rgba(253,224,71,.04));filter:blur(6px);mix-blend-mode:screen;animation:flick 7s infinite}
+        @keyframes flick{0%,100%{opacity:1}47%{opacity:.85}50%{opacity:.6}53%{opacity:.95}}
+        .signal-projection{mix-blend-mode:screen;filter:blur(1px);width:300px;height:300px}
+        #city{bottom:0;z-index:-3}
+        .city-fog{position:fixed;left:0;right:0;bottom:0;height:24vh;z-index:-3;pointer-events:none;background:linear-gradient(to top,rgba(51,65,85,.55),rgba(30,41,59,.2) 55%,transparent);animation:fogb 9s ease-in-out infinite alternate}
+        @keyframes fogb{to{opacity:.6}}
+        #rain{top:0;z-index:-2}
+        #flash{position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:0;transition:opacity .08s;mix-blend-mode:screen;background:radial-gradient(ellipse at 50% 0%,rgba(200,220,255,.85),rgba(120,150,230,.35) 55%,rgba(60,80,140,.15))}
+    </style>
+</head>
+<body class="min-h-screen text-gray-300 font-sans p-3 md:p-8 flex flex-col justify-between transition-all duration-300 relative">
+    
+    <!-- FONDO NÓCTURNO, NUBES Y BATI-SEÑAL -->
+    <div class="sky-background"></div>
+    
+    <div class="cl cl-tex cl1"></div>
+    <div class="cl cl-tex cl2"></div>
+    <div class="cl cl-tex cl3"></div>
+
+    <div class="searchlight-container">
+        <div class="beam"></div>
+        <div class="signal-projection">
+            <svg class="bat-svg" viewBox="0 0 200 100">
+                <path d="M 100 95 C 100 95, 80 60, 40 50 C 20 44, 10 30, 4 10 C 4 10, 20 24, 36 24 C 50 24, 56 10, 56 10 C 64 20, 76 24, 84 20 C 88 16, 92 4, 92 4 L 96 16 L 100 16 L 104 16 L 108 4 C 108 4, 112 16, 116 20 C 124 24, 136 20, 144 10 C 144 10, 150 24, 164 24 C 180 24, 196 10, 196 10 C 190 30, 180 44, 160 50 C 120 60, 100 95, 100 95 Z" />
+            </svg>
+        </div>
+    </div>
+
+    <canvas id="bolt" class="amb"></canvas>
+    <canvas id="city" class="amb"></canvas>
+    <div class="city-fog"></div>
+    <canvas id="rain" class="amb"></canvas>
+    <div id="flash"></div>
+    <div class="scanlines"></div>
+
+    <div id="app-container" class="max-w-7xl mx-auto w-full transition-all duration-300 relative z-10" style="max-width: 1280px;">
+        
+        <!-- BARRA SUPERIOR -->
+        <div class="flex flex-col sm:flex-row justify-between items-center mb-6 bg-black/60 backdrop-blur-md px-4 py-2 rounded-2xl border border-gray-800 gap-3">
+            <div class="text-xs text-yellow-400 font-semibold flex items-center gap-1.5">
+                <span>🦇 Sistema:</span> <span id="label-modo-activo" class="text-white font-bold uppercase tracking-widest">Automático</span>
+                <button id="btn-truenos" onclick="toggleTruenos()" class="ml-2 text-[10px] bg-gray-900 border border-gray-700 px-2 py-1 rounded-lg text-gray-300 cursor-pointer">🔇 Truenos</button>
+            </div>
+            
+            <div class="flex items-center gap-1 bg-gray-900/80 p-1 rounded-xl border border-gray-700 text-xs w-full sm:w-auto justify-center">
+                <button onclick="cambiarModo('auto')" id="btn-modo-auto" class="px-3 py-1 rounded-lg transition cursor-pointer font-bold bg-yellow-400 text-black shadow-[0_0_10px_rgba(253,224,71,0.3)]">Auto</button>
+                <button onclick="cambiarModo('movil')" id="btn-modo-movil" class="px-3 py-1 rounded-lg transition cursor-pointer font-bold bg-transparent text-gray-500 hover:text-white">Móvil</button>
+                <button onclick="cambiarModo('pc')" id="btn-modo-pc" class="px-3 py-1 rounded-lg transition cursor-pointer font-bold bg-transparent text-gray-500 hover:text-white">PC</button>
+            </div>
+        </div>
+
+        <!-- TÍTULO PRINCIPAL (EDITABLE CON CARRITO) -->
+        <header class="text-center mb-6 sm:mb-8">
+            <h1 class="font-orbitron text-2xl sm:text-4xl md:text-5xl font-black tracking-widest text-white drop-shadow-[0_0_15px_rgba(253,224,71,0.5)] leading-tight flex items-center justify-center gap-2 flex-wrap">
+                <span onclick="descargarCodigoHtmlCompleto()" class="cursor-pointer select-none shrink-0 transition-transform hover:scale-110 grayscale hover:grayscale-0" title="Descargar código fuente">🛒</span> 
+                <span id="titulo-principal-texto" class="break-words text-bat-yellow">MI BAT-LISTA</span>
+                <span onclick="editarTitulo()" class="cursor-pointer select-none shrink-0 transition-transform hover:scale-110 grayscale hover:grayscale-0" title="Editar Título">🛒</span>
+            </h1>
+            <p class="text-gray-400 text-xs sm:text-sm mt-3 uppercase tracking-widest">Sin precio: Archivos pendientes. Con precio: Asegurado en el carrito.</p>
+        </header>
+
+        <!-- GRID PRINCIPAL -->
+        <div id="main-grid" class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+            
+            <!-- COLUMNA 1 & 2 -->
+            <div class="lg:col-span-2 space-y-6">
+                
+                <section class="gotham-panel p-4 sm:p-6 rounded-3xl">
+                    <div class="flex flex-wrap justify-between items-center mb-4 gap-2 sm:gap-4">
+                        <h2 class="text-xl sm:text-2xl font-bold text-white flex items-center gap-2 drop-shadow tracking-wide">
+                            🦇 Base de Datos
+                        </h2>
+                        <div class="flex items-center gap-2">
+                            <button onclick="vaciarLista()" class="bg-gray-800 hover:bg-red-800 text-gray-300 hover:text-white border border-gray-600 hover:border-red-500 font-bold px-2 sm:px-3 py-2 rounded-xl shadow-lg transition transform hover:scale-105 flex items-center gap-1.5 text-xs sm:text-sm cursor-pointer">
+                                🧹 Purgar
+                            </button>
+                            <button onclick="guardarTodo()" class="bg-yellow-400 hover:bg-yellow-300 text-black font-bold px-3 sm:px-4 py-2 rounded-xl shadow-[0_0_15px_rgba(253,224,71,0.3)] transition transform hover:scale-105 flex items-center gap-2 cursor-pointer text-xs sm:text-sm">
+                                💾 Encriptar
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- FORMULARIO AGREGAR PRODUCTO -->
+                    <div class="grid grid-cols-2 sm:grid-cols-12 gap-2 sm:gap-3 mb-6">
+                        <div class="col-span-2 sm:col-span-4 flex gap-2">
+                            <button type="button" onclick="abrirModalEmojis('agregar')" class="w-16 sm:w-14 h-12 text-2xl bg-black border border-gray-700 rounded-xl flex items-center justify-center hover:bg-gray-900 transition cursor-pointer shadow flex-shrink-0">
+                                <span id="input-emoji-val">🛒</span>
+                            </button>
+                            <input type="text" id="input-nombre" oninput="detectarEmojiAutomatico(this.value)" placeholder="Ingresar objetivo..." class="w-full bg-black/50 border border-gray-700 rounded-xl px-3 py-2 text-white placeholder-gray-600 focus:outline-none focus:border-yellow-400 text-base sm:text-sm">
+                        </div>
+                        <div class="col-span-1 sm:col-span-3">
+                            <input type="number" id="input-precio" placeholder="Precio ($)" step="0.01" class="w-full h-12 bg-black/50 border border-gray-700 rounded-xl px-3 py-2 text-white placeholder-gray-600 focus:outline-none focus:border-yellow-400 text-base sm:text-sm">
+                        </div>
+                        <div class="col-span-1 sm:col-span-2">
+                            <input type="number" id="input-cantidad" placeholder="Cant." value="1" min="1" class="w-full h-12 bg-black/50 border border-gray-700 rounded-xl px-3 py-2 text-white placeholder-gray-600 focus:outline-none focus:border-yellow-400 text-base sm:text-sm text-center">
+                        </div>
+                        <div class="col-span-2 sm:col-span-3">
+                            <button type="button" onclick="agregarProductoDirecto()" class="w-full h-12 bg-yellow-400 hover:bg-yellow-300 text-black font-black uppercase tracking-wider py-2 px-4 rounded-xl shadow-md transition duration-200 flex items-center justify-center gap-1 text-base sm:text-sm cursor-pointer">
+                                ➕ Añadir
+                            </button>
+                        </div>
+                    </div>
+
+                    <p id="hint-emoji" class="text-[11px] uppercase tracking-widest -mt-4 mb-5 min-h-[14px]"></p>
+
+                    <!-- LISTAS -->
+                    <div class="space-y-6 overflow-y-auto max-h-[55vh] sm:max-h-[400px] no-scrollbar pr-1 pb-4" id="scroll-lista">
+                        
+                        <div class="bg-black/40 p-3 rounded-2xl border border-gray-700">
+                            <h3 class="text-sm font-bold text-gray-400 uppercase tracking-widest mb-3 flex items-center gap-2">
+                                📋 Lista de Súper <span class="text-[10px] bg-gray-800 border border-gray-600 px-2 py-0.5 rounded-full text-gray-300 font-normal">Objetivos Pendientes</span>
+                            </h3>
+                            <div id="contenedor-lista-super" class="space-y-2"></div>
+                        </div>
+
+                        <div class="bg-yellow-900/10 p-3 rounded-2xl border border-yellow-600/30">
+                            <h3 class="text-sm font-bold text-yellow-400 uppercase tracking-widest mb-3 flex items-center gap-2">
+                                🛒 Carrito <span class="text-[10px] bg-yellow-600/20 border border-yellow-500/50 px-2 py-0.5 rounded-full text-yellow-200 font-normal">Asegurados</span>
+                            </h3>
+                            <div id="contenedor-lista-carrito" class="space-y-2"></div>
+                        </div>
+
+                    </div>
+                </section>
+
+                <!-- TOTALES -->
+                <section class="gotham-panel p-4 sm:p-6 rounded-3xl flex flex-col sm:flex-row justify-between items-center gap-4 sm:gap-6">
+                    <div class="text-center sm:text-left">
+                        <h2 class="text-lg sm:text-xl font-bold text-white drop-shadow tracking-widest">💰 Fondos Wayne</h2>
+                        <p class="text-gray-400 text-xs sm:text-sm uppercase tracking-wide">Inversión actual del carrito</p>
+                    </div>
+                    <div class="text-3xl sm:text-4xl font-extrabold text-bat-yellow bg-black/80 px-6 py-3 rounded-2xl border border-yellow-600/40 shadow-inner w-full sm:w-auto text-center font-orbitron tracking-wider">
+                        $<span id="total-cuenta">0.00</span>
+                    </div>
+                    <div class="w-full sm:w-auto">
+                        <button onclick="descargarTicketPDF()" class="w-full bg-gray-800 border border-yellow-400 hover:bg-yellow-400 hover:text-black text-yellow-400 font-bold px-5 py-3 rounded-xl shadow-lg transition transform hover:scale-105 flex items-center justify-center gap-2 text-sm cursor-pointer uppercase tracking-widest">
+                            📄 Reporte PDF
+                        </button>
+                    </div>
+                </section>
+
+            </div>
+
+            <!-- COLUMNA 3: FRECUENTES -->
+            <div class="space-y-6">
+                <section class="gotham-panel p-4 sm:p-6 rounded-3xl">
+                    <div class="flex justify-between items-center mb-4">
+                        <h2 class="text-lg sm:text-xl font-bold text-white drop-shadow tracking-widest">⚡ Rápidos</h2>
+                        <button onclick="toggleModoEdicionFrecuentes()" id="btn-editar-frecuentes" class="text-xs bg-gray-900 hover:bg-gray-800 border border-gray-600 px-3 py-1.5 rounded-lg text-gray-300 transition cursor-pointer">
+                            ✏️ Editar
+                        </button>
+                    </div>
+                    <p class="text-[11px] text-gray-500 mb-4 hidden sm:block uppercase tracking-widest">Suministros vitales. Al tocarlos, pasan directo a la lista.</p>
+
+                    <div id="form-frecuente-container" class="hidden mb-4 p-4 bg-black/80 border border-gray-600 rounded-2xl space-y-3 shadow-lg">
+                        <h3 id="titulo-form-frec" class="text-xs font-bold text-gray-300 uppercase tracking-widest">Añadir Suministro</h3>
+                        <div class="flex gap-2">
+                            <button type="button" onclick="abrirModalEmojis('frecuente')" class="w-14 h-12 text-2xl bg-gray-900 border border-gray-700 rounded-xl flex items-center justify-center cursor-pointer flex-shrink-0">
+                                <span id="frec-emoji-val">🍎</span>
+                            </button>
+                            <input type="text" id="frec-nombre" placeholder="Suministro..." class="w-full bg-gray-900 border border-gray-700 rounded-xl px-3 py-1.5 text-base sm:text-xs text-white">
+                        </div>
+                        <div class="flex gap-2 pt-1">
+                            <button type="button" onclick="guardarFrecuenteCustom()" class="flex-1 bg-gray-700 hover:bg-gray-600 border border-gray-500 text-white font-bold py-2 rounded-xl text-sm cursor-pointer transition">Guardar</button>
+                            <button type="button" onclick="cancelarEdicionFrec()" class="bg-black text-gray-400 border border-gray-800 py-2 px-3 rounded-xl text-sm cursor-pointer hover:bg-gray-900">Cancelar</button>
+                        </div>
+                    </div>
+
+                    <input id="frec-buscar" oninput="filtrarFrecuentes(this.value)" placeholder="🔎 Buscar suministro..." class="w-full mb-3 bg-black/60 border border-gray-700 rounded-xl px-3 py-2 text-white text-base sm:text-xs focus:outline-none focus:border-yellow-400">
+                    <div id="frecuentes-grid" class="grid grid-cols-3 sm:grid-cols-2 lg:grid-cols-2 gap-2 sm:gap-3 max-h-[45vh] sm:max-h-[560px] overflow-y-auto no-scrollbar pr-1"></div>
+                </section>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- MODAL EMOJIS -->
+    <div id="modal-emojis" class="fixed inset-0 bg-black/95 backdrop-blur-xl hidden items-center justify-center z-50 p-2 sm:p-4">
+        <div class="gotham-panel w-full max-w-6xl p-4 sm:p-6 rounded-3xl border border-yellow-400/30 shadow-2xl flex flex-col h-[90vh] sm:max-h-[92vh]">
+            <div class="flex justify-between items-start mb-2 sm:mb-4 border-b border-gray-800 pb-3 h-[60px] sm:h-auto shrink-0">
+                <div class="flex-1 overflow-hidden h-full flex flex-col justify-center">
+                    <h3 id="titulo-modal-emoji" class="text-base sm:text-xl font-bold text-yellow-400 uppercase tracking-widest truncate">Catálogo de Suministros</h3>
+                    <p class="text-[10px] sm:text-xs text-gray-500 uppercase tracking-widest truncate">Selecciona el identificador visual</p>
+                </div>
+                <button onclick="cerrarModalEmojis()" class="text-gray-500 hover:text-yellow-400 text-xl sm:text-2xl font-bold px-3 py-1 sm:py-0 cursor-pointer bg-black/50 rounded-xl border border-gray-800 ml-2 flex-shrink-0 transition">✕</button>
+            </div>
+            <div class="shrink-0 space-y-3 mb-3">
+                <input id="buscar-emoji" oninput="filtrarEmojis(this.value)" placeholder="🔎 Buscar en el catálogo del súper..." class="w-full bg-black/60 border border-gray-700 rounded-xl px-3 py-2 text-white text-base sm:text-sm focus:outline-none focus:border-yellow-400">
+                <div id="bloque-sugerencias" class="hidden p-3 rounded-2xl border border-yellow-400/40 bg-yellow-900/10">
+                    <p id="sug-titulo" class="text-xs sm:text-sm font-bold text-yellow-400 uppercase tracking-widest mb-2"></p>
+                    <div id="sug-lista" class="flex flex-wrap gap-2"></div>
+                    <button type="button" onclick="seleccionarEmoji('🛒')" class="mt-3 text-[11px] text-gray-400 underline cursor-pointer uppercase tracking-widest">Usar 🛒 genérico</button>
+                </div>
+            </div>
+            <div id="contenedor-categorias-emojis" class="overflow-y-auto p-1 space-y-6 no-scrollbar flex-1 pb-10"></div>
+        </div>
+    </div>
+
+    <!-- MODAL EDITAR PRECIO -->
+    <div id="modal-editar-precio" class="fixed inset-0 bg-black/95 backdrop-blur-md hidden items-center justify-center z-50 p-4">
+        <div class="gotham-panel w-full max-w-sm p-6 rounded-3xl border-2 border-yellow-400 shadow-2xl flex flex-col text-center shadow-[0_0_50px_rgba(253,224,71,0.2)]">
+            <h3 id="modal-precio-titulo" class="text-xl font-bold text-white mb-1 tracking-widest uppercase">Poner Precio</h3>
+            <p class="text-xs text-gray-400 mb-6 uppercase tracking-wider">Confirmar valor para asegurar en carrito.</p>
+            <div class="relative mb-6">
+                <span class="absolute left-4 top-1/2 -translate-y-1/2 text-2xl font-bold text-yellow-500">$</span>
+                <input type="number" id="input-nuevo-precio-modal" step="0.01" min="0" placeholder="0.00" class="w-full bg-black border-2 border-yellow-500/50 rounded-2xl py-3 pl-10 pr-4 text-2xl font-black text-yellow-400 text-center focus:outline-none focus:border-yellow-300 shadow-inner">
+            </div>
+            <input type="hidden" id="modal-precio-id-item" value="">
+            <div class="flex gap-3">
+                <button type="button" onclick="cerrarModalPrecio()" class="flex-1 bg-gray-900 hover:bg-gray-800 border border-gray-700 text-gray-400 font-bold py-3 rounded-xl transition cursor-pointer uppercase tracking-wider text-sm">Cancelar</button>
+                <button type="button" onclick="guardarNuevoPrecioModal()" class="flex-1 bg-yellow-400 hover:bg-yellow-300 text-black font-black py-3 rounded-xl shadow-lg transition cursor-pointer uppercase tracking-wider text-sm">Asegurar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST -->
+    <div id="toast-notificacion" class="fixed bottom-6 right-6 left-6 sm:left-auto sm:w-auto bg-black border border-yellow-400 text-white px-4 py-3 rounded-2xl shadow-[0_0_20px_rgba(253,224,71,0.3)] backdrop-blur-md items-center gap-3 z-50 toast-animation hidden">
+        <span class="text-yellow-400 text-2xl">🦇</span>
+        <div class="flex-1">
+            <p class="font-bold text-sm text-yellow-400 tracking-widest uppercase" id="toast-titulo">¡Datos Encriptados!</p>
+            <p class="text-[11px] text-gray-400 leading-tight tracking-wider" id="toast-sub">La Baticomputadora ha sido actualizada.</p>
+        </div>
+    </div>
+
+    <!-- SCRIPT -->
+    <script>
+        const CAT_RAW = [
+            ["🍎 Frutas y Verduras", "🍏 Manzana verde|🍎 Manzana/Manzana roja|🍐 Pera|🍊 Naranja/Mandarina|🍋 Limón|🍌 Plátano/Banana|🍉 Sandía|🍇 Uvas|🍓 Fresa|🫐 Arándanos|🍈 Melón|🍒 Cerezas|🍑 Durazno|🥭 Mango|🍍 Piña|🥥 Coco|🥝 Kiwi|🍅 Jitomate/Tomate|🥑 Aguacate|🍆 Berenjena|🥔 Papa|🍠 Camote|🥕 Zanahoria|🌽 Elote/Maíz|🌶️ Chile/Jalapeño|🫑 Pimiento/Morrón|🥒 Pepino/Calabacita|🥬 Lechuga/Espinaca/Acelga|🥦 Brócoli/Coliflor|🧄 Ajo|🧅 Cebolla|🍄 Champiñón/Hongos|🫘 Frijol/Lentejas/Garbanzo|🌿 Cilantro/Perejil/Hierbabuena|🫚 Jengibre|🫛 Chícharos"],
+            ["🥩 Carnicería y Mariscos", "🍖 Carne/Res/Carne molida|🥩 Bistec/Arrachera|🍗 Pollo/Muslo/Nuggets|🥓 Tocino|🍖 Jamón/Chuleta/Cerdo|🌭 Salchicha/Hot dog/Chorizo|🍔 Hamburguesa|🐟 Pescado/Tilapia/Mojarra|🦐 Camarón|🦀 Cangrejo|🦞 Langosta|🦑 Calamar|🐙 Pulpo|🦪 Ostiones|🍣 Sushi|🍤 Camarón empanizado"],
+            ["🥛 Lácteos y Huevo", "🥛 Leche|🍼 Fórmula/Biberón|🧀 Queso|🧈 Mantequilla/Margarina|🥚 Huevo|🍳 Huevos estrellados|🍦 Helado|🍨 Nieve|🍮 Flan/Gelatina|🥣 Yogurt/Crema"],
+            ["🍞 Panadería", "🍞 Pan/Pan de caja|🥖 Bolillo/Baguette/Telera|🥐 Croissant/Cuernito|🫓 Tortilla|🥮 Pan dulce/Concha|🥨 Pretzel|🥯 Bagel|🥞 Hotcakes|🧇 Waffles|🎂 Pastel|🍰 Rebanada de pastel|🧁 Cupcake/Muffin|🍩 Dona|🍪 Galletas|🥧 Pay/Tarta"],
+            ["🥫 Abarrotes", "🍚 Arroz|🍝 Espagueti/Pasta/Fideos|🍜 Sopa instantánea/Sopa/Ramen|🌾 Cereal/Avena/Granola/Harina|🥫 Atún/Sardina/Lata|🧂 Sal/Azúcar/Pimienta|🫙 Mayonesa/Mermelada/Salsa/Catsup/Aderezo/Vinagre|🍯 Miel|🥜 Cacahuate/Nueces/Almendras|🌰 Semillas/Castañas|🫒 Aceite/Aceitunas|🍿 Palomitas|🍫 Chocolate|🍬 Dulces|🍭 Paleta|🍟 Papitas/Frituras/Botana|🌮 Tacos/Tostadas|🌯 Burrito|🥗 Ensalada|🍲 Caldo/Consomé|🍱 Comida preparada|🫔 Tamales|🍕 Pizza|🥟 Empanada/Gyoza"],
+            ["🧃 Bebidas", "💧 Agua/Garrafón|🥤 Refresco/Soda|🧃 Jugo|☕ Café|🍵 Té|🧉 Mate|🍺 Cerveza|🍻 Caguama/Six|🥂 Champaña/Vino espumoso|🍷 Vino|🥃 Whisky/Tequila/Ron|🍸 Vodka/Coctel|🍹 Bebida tropical|🍾 Sidra|🧊 Hielo"],
+            ["🧼 Higiene y Salud", "🧻 Papel higiénico/Servilletas/Pañuelos|🧼 Jabón|🪥 Cepillo de dientes/Pasta dental|🪒 Rastrillo|🧴 Shampoo/Crema/Loción/Desodorante/Protector solar/Gel antibacterial|💄 Cosméticos/Labial|💅 Esmalte|🌸 Toallas femeninas|💊 Medicina/Pastillas/Vitaminas|🩹 Curitas/Banditas|🌡️ Termómetro|😷 Cubrebocas"],
+            ["🧹 Limpieza y Hogar", "🧽 Esponja/Fibra|🧹 Escoba|🗑️ Bolsas de basura/Basura|🪣 Cubeta/Trapeador|🧺 Ropa/Suavizante|🧴 Detergente/Limpiador|🧪 Cloro|🍽️ Lavatrastes/Platos|🧷 Pinzas|🕯️ Veladoras|💡 Foco|🔋 Pilas|🔌 Extensión|🦟 Insecticida|🧦 Calcetines|🛏️ Sábanas"],
+            ["🐶 Bebés y Mascotas", "👶 Pañales|🧸 Juguete|🐶 Croquetas perro/Alimento perro|🐱 Alimento gato/Arena para gato|🦴 Hueso|🐦 Alimento aves|🐠 Alimento peces"],
+            ["🔨 Ferretería", "🔨 Martillo|🪛 Desarmador|🔧 Llave inglesa|🔩 Tornillos/Clavos|⚙️ Engrane|🪚 Serrucho|⛏️ Pico|🛠️ Herramientas|🧰 Caja de herramientas|🪜 Escalera|🔦 Linterna|🧱 Cemento/Ladrillo|🎨 Pintura/Brocha"],
+            ["🎒 Papelería y Más", "✏️ Lápiz|📓 Cuaderno|🖊️ Pluma|✂️ Tijeras|📎 Clips|🎁 Regalo|🎈 Globos|💐 Flores|🪴 Planta|🛍️ Bolsas|⛽ Gasolina|🚕 Taxi|🚌 Transporte|📱 Recarga celular|🔑 Llaves"]
+        ];
+        const categoriasSupermercado = CAT_RAW.map(([titulo, str]) => ({
+            titulo,
+            items: str.split('|').map(t => { const i = t.indexOf(' '); const al = t.slice(i + 1).split('/'); return { e: t.slice(0, i), n: al[0], k: al }; })
+        }));
+        const norm = x => x.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+        const sing = w => w.length > 3 && /[nlrzd]es$/.test(w) ? w.slice(0, -2) : (w.length > 3 && w.endsWith('s') ? w.slice(0, -1) : w);
+        const sn = x => norm(x).split(' ').map(sing).join(' ');
+        const INDICE = categoriasSupermercado.flatMap(c => c.items.map(it => ({ ...it, ks: it.k.map(sn) })));
+        let aprendidos = {};
+        let pendiente = null;
+        let filtroFrec = '';
+
+        // Busca el emoji que mejor coincide con lo escrito (nombre, alias, plurales, palabras sueltas)
+        function buscarEmoji(txt) {
+            const t = sn(txt); if (!t) return null;
+            if (aprendidos[t]) return { e: aprendidos[t], n: txt };
+            const tw = t.split(' '); let mejor = null, sc = 0;
+            INDICE.forEach(it => it.ks.forEach(k => {
+                let p = 0;
+                if (k === t) p = 100;
+                else {
+                    const kw = k.split(' ');
+                    if (kw.every(w => tw.includes(w))) p = 70 + kw.length;
+                    else if (kw.length === 1 && k.length >= 3 && tw.some(w => w.startsWith(k) || (w.length >= 4 && k.startsWith(w)))) p = 45;
+                    else if (k.length >= 4 && t.includes(k)) p = 35;
+                }
+                if (p > sc) { sc = p; mejor = it; }
+            }));
+            return sc >= 35 ? mejor : null;
+        }
+
+        // Sugiere emojis parecidos (similitud por bigramas) cuando no hay coincidencia
+        function similares(txt) {
+            const bg = z => { const a = new Set(); for (let i = 0; i < z.length - 1; i++) a.add(z.slice(i, i + 2)); return a; };
+            const bt = bg(sn(txt).replace(/ /g, '')), r = [];
+            INDICE.forEach(it => {
+                let m = 0;
+                it.ks.forEach(k => { const bk = bg(k.replace(/ /g, '')); let c = 0; bt.forEach(x => { if (bk.has(x)) c++; }); const p = (bt.size + bk.size) ? 2 * c / (bt.size + bk.size) : 0; if (p > m) m = p; });
+                r.push([m, it]);
+            });
+            const vistos = new Set();
+            return r.sort((a, b) => b[0] - a[0]).filter(([m, it]) => m > .15 && !vistos.has(it.e) && vistos.add(it.e)).slice(0, 10).map(x => x[1]);
+        }
+
+        const RAPIDOS = "🥛 Leche|🥚 Huevos|🍞 Pan|💧 Agua|🧻 Papel Higiénico|🫓 Tortillas|🥮 Pan dulce|🥖 Bolillos|🧀 Queso|🧈 Mantequilla|🥣 Yogurt|🍦 Helado|🍗 Pollo|🥩 Bistec|🍖 Carne molida|🥓 Tocino|🌭 Salchichas|🍖 Jamón|🐟 Pescado|🦐 Camarón|🍎 Manzanas|🍌 Plátanos|🍊 Naranjas|🍋 Limones|🍓 Fresas|🍇 Uvas|🍉 Sandía|🍍 Piña|🥑 Aguacates|🍅 Jitomates|🧅 Cebollas|🥔 Papas|🥕 Zanahorias|🥬 Lechuga|🥒 Pepinos|🧄 Ajos|🌶️ Chiles|🌽 Elotes|🌿 Cilantro|🍚 Arroz|🫘 Frijoles|🍝 Espagueti|🍜 Sopa instantánea|🌾 Cereal|🫒 Aceite|🧂 Sal|🧂 Azúcar|☕ Café|🍵 Té|🥫 Atún|🫙 Mayonesa|🫙 Salsa|🍯 Miel|🍪 Galletas|🍫 Chocolate|🍟 Papitas|🥤 Refrescos|🧃 Jugo|🍺 Cerveza|🍷 Vino|🧊 Hielo|🧼 Jabón|🧴 Shampoo|🪥 Pasta dental|🧴 Desodorante|🧴 Detergente|🧪 Cloro|🧽 Fibras|🗑️ Bolsas de basura|👶 Pañales|🐶 Croquetas perro|🐱 Alimento gato|💊 Medicina|🔋 Pilas|💡 Focos";
+        const rapidosBase = () => RAPIDOS.split('|').map((t, i) => { const p = t.indexOf(' '); return { id: 1000 + i, emoji: t.slice(0, p), nombre: t.slice(p + 1), precio: 0 }; });
+        function filtrarFrecuentes(v) { filtroFrec = v; renderizarFrecuentes(); }
+
+        let tituloApp = "🦇 MI BAT-LISTA";
+        let frecuentes = [];
+        let listaCompras = [];
+        let objetivoEmoji = 'agregar'; 
+        let editandoFrecuenteId = null;
+        let emojiSeleccionadoActual = '🛒';
+        let usuarioModificoEmojiManual = false;
+        let productoEmojiIdActual = null;
+        let frecEmojiSeleccionado = '🍎';
+        let modoEdicionFrecuentesActivo = false;
+        let modoVisualizacion = 'auto';
+        let toastTimeout = null;
+
+        window.addEventListener('DOMContentLoaded', () => {
+            const guardadoLista = localStorage.getItem('super_lista_compras_v2');
+            if (guardadoLista) listaCompras = JSON.parse(guardadoLista);
+
+            const gf = localStorage.getItem('super_lista_frecuentes_v2');
+            const previos = gf ? JSON.parse(gf) : frecuentes;
+            const base = rapidosBase();
+            if (!localStorage.getItem('super_frec_v3')) {
+                const nombres = new Set(base.map(f => sn(f.nombre)));
+                frecuentes = [...base, ...previos.filter(f => !nombres.has(sn(f.nombre)))];
+                localStorage.setItem('super_frec_v3', '1');
+            } else frecuentes = previos.length ? previos : base;
+            frecuentes.forEach(f => f.precio = 0);
+            try { aprendidos = JSON.parse(localStorage.getItem('super_emojis_aprendidos') || '{}'); } catch (e) { aprendidos = {}; }
+
+            const guardadoTitulo = localStorage.getItem('super_lista_titulo_v2');
+            if (guardadoTitulo) {
+                tituloApp = guardadoTitulo;
+                document.getElementById('titulo-principal-texto').textContent = tituloApp;
+            } else {
+                document.getElementById('titulo-principal-texto').textContent = tituloApp;
+            }
+            
+            const modoGuardado = localStorage.getItem('super_modo_visualizacion');
+            if (modoGuardado) modoVisualizacion = modoGuardado;
+
+            aplicarModoVisualizacion();
+            renderizarLista();
+            renderizarFrecuentes();
+            construirModalEmojisPorCategorias();
+        });
+
+        function editarTitulo() {
+            const nuevoTitulo = prompt("Actualizar denominación del archivo (Ej. GOTHAM SUPER, BAT-LISTA):", tituloApp);
+            if (nuevoTitulo !== null && nuevoTitulo.trim() !== "") {
+                tituloApp = nuevoTitulo.trim().toUpperCase();
+                document.getElementById('titulo-principal-texto').textContent = tituloApp;
+                guardarTodo();
+            }
+        }
+
+        function detectarEmojiAutomatico(texto) {
+            const hint = document.getElementById('hint-emoji'), limpio = texto.trim();
+            if (!limpio) {
+                usuarioModificoEmojiManual = false; emojiSeleccionadoActual = '🛒';
+                document.getElementById('input-emoji-val').textContent = '🛒'; hint.textContent = ''; return;
+            }
+            if (usuarioModificoEmojiManual) return;
+            const r = buscarEmoji(limpio);
+            emojiSeleccionadoActual = r ? r.e : '🛒';
+            document.getElementById('input-emoji-val').textContent = emojiSeleccionadoActual;
+            hint.innerHTML = r ? `<span class="text-yellow-400">🦇 Identificado: ${r.n}</span>`
+                : (limpio.length >= 3 ? `<span class="text-gray-500">🔍 No lo reconozco aún: al añadir te mostraré cuál se parece más.</span>` : '');
+        }
+
+        function guardarTodo() {
+            localStorage.setItem('super_lista_compras_v2', JSON.stringify(listaCompras));
+            localStorage.setItem('super_lista_frecuentes_v2', JSON.stringify(frecuentes));
+            localStorage.setItem('super_lista_titulo_v2', tituloApp);
+            mostrarToastPersonalizado("¡Datos Encriptados!", "La Baticomputadora ha sido actualizada.");
+        }
+
+        function mostrarToastPersonalizado(titulo, sub) {
+            document.getElementById('toast-titulo').textContent = titulo;
+            document.getElementById('toast-sub').textContent = sub;
+            const toast = document.getElementById('toast-notificacion');
+            toast.classList.remove('hidden');
+            toast.classList.add('flex');
+            if (toastTimeout) clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.remove('flex');
+                toast.classList.add('hidden');
+            }, 3000);
+        }
+
+        function vaciarLista() {
+            if (listaCompras.length === 0) return;
+            if (confirm("¿Confirmas la purga de todos los archivos (Súper y Carrito)?")) {
+                listaCompras = [];
+                renderizarLista();
+                guardarTodo();
+            }
+        }
+
+        function descargarCodigoHtmlCompleto() {
+            localStorage.setItem('super_lista_compras_v2', JSON.stringify(listaCompras));
+            localStorage.setItem('super_lista_frecuentes_v2', JSON.stringify(frecuentes));
+            localStorage.setItem('super_lista_titulo_v2', tituloApp);
+            
+            const clon = document.documentElement.cloneNode(true); clon.querySelector('#nubes-style')?.remove();
+            let htmlCompleto = '<!DOCTYPE html>\n' + clon.outerHTML;
+            htmlCompleto = htmlCompleto.replace(/let frecuentes = \[[\s\S]*?\];/, `let frecuentes = ${JSON.stringify(frecuentes, null, 4)};`);
+            htmlCompleto = htmlCompleto.replace(/let listaCompras = \[[\s\S]*?\];/, `let listaCompras = ${JSON.stringify(listaCompras, null, 4)};`);
+            htmlCompleto = htmlCompleto.replace(/let tituloApp = ".*?";/, `let tituloApp = "${tituloApp}";`);
+            
+            const blob = new Blob([htmlCompleto], { type: 'text/html;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `Gotham_Lista_${new Date().getTime()}.html`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+        }
+
+        function cambiarModo(modo) {
+            modoVisualizacion = modo;
+            localStorage.setItem('super_modo_visualizacion', modo);
+            aplicarModoVisualizacion();
+        }
+
+        function aplicarModoVisualizacion() {
+            const appContainer = document.getElementById('app-container');
+            const mainGrid = document.getElementById('main-grid');
+            const labelModo = document.getElementById('label-modo-activo');
+            const btnAuto = document.getElementById('btn-modo-auto');
+            const btnMovil = document.getElementById('btn-modo-movil');
+            const btnPc = document.getElementById('btn-modo-pc');
+
+            [btnAuto, btnMovil, btnPc].forEach(b => b.className = "px-3 py-1 rounded-lg transition cursor-pointer font-bold bg-transparent text-gray-500 hover:text-white");
+
+            let esMovilReal = false;
+            if (modoVisualizacion === 'auto') {
+                esMovilReal = window.innerWidth < 1024;
+                labelModo.textContent = "Auto";
+                btnAuto.className = "px-3 py-1 rounded-lg transition cursor-pointer font-bold bg-yellow-400 text-black shadow-[0_0_10px_rgba(253,224,71,0.3)]";
+            } else if (modoVisualizacion === 'movil') {
+                esMovilReal = true;
+                labelModo.textContent = "Móvil";
+                btnMovil.className = "px-3 py-1 rounded-lg transition cursor-pointer font-bold bg-yellow-400 text-black shadow-[0_0_10px_rgba(253,224,71,0.3)]";
+            } else {
+                esMovilReal = false;
+                labelModo.textContent = "PC";
+                btnPc.className = "px-3 py-1 rounded-lg transition cursor-pointer font-bold bg-yellow-400 text-black shadow-[0_0_10px_rgba(253,224,71,0.3)]";
+            }
+
+            if (esMovilReal) {
+                appContainer.style.maxWidth = '480px';
+                mainGrid.className = "grid grid-cols-1 gap-6 items-start";
+            } else {
+                appContainer.style.maxWidth = '1280px';
+                mainGrid.className = "grid grid-cols-1 lg:grid-cols-3 gap-6 items-start";
+            }
+        }
+
+        window.addEventListener('resize', () => {
+            if (modoVisualizacion === 'auto') aplicarModoVisualizacion();
+        });
+
+        function construirModalEmojisPorCategorias() {
+            const cont = document.getElementById('contenedor-categorias-emojis');
+            cont.innerHTML = '';
+            categoriasSupermercado.forEach(cat => {
+                const sec = document.createElement('div');
+                sec.dataset.sec = '1';
+                sec.className = "space-y-3 bg-gray-900/50 p-3 sm:p-4 rounded-2xl border border-gray-800";
+                sec.innerHTML = `<h4 class="text-xs sm:text-sm font-bold text-gray-400 uppercase tracking-widest">${cat.titulo}</h4>`;
+                const grid = document.createElement('div');
+                grid.className = "grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 lg:grid-cols-10 gap-2";
+                cat.items.forEach(item => {
+                    const btn = document.createElement('button');
+                    btn.type = 'button'; btn.title = item.n; btn.dataset.k = norm(item.k.join(' '));
+                    btn.className = 'flex flex-col items-center justify-center gap-0.5 p-1 bg-black border border-gray-800 hover:bg-yellow-900/50 hover:border-yellow-400 rounded-xl transition cursor-pointer';
+                    btn.innerHTML = `<span class="text-2xl">${item.e}</span><span class="text-[8px] sm:text-[9px] text-gray-500 uppercase tracking-wide w-full truncate text-center">${item.n}</span>`;
+                    btn.onclick = () => seleccionarEmoji(item.e);
+                    grid.appendChild(btn);
+                });
+                sec.appendChild(grid);
+                cont.appendChild(sec);
+            });
+        }
+
+        function filtrarEmojis(q) {
+            const t = norm(q);
+            document.querySelectorAll('#contenedor-categorias-emojis [data-sec]').forEach(sec => {
+                let v = 0;
+                sec.querySelectorAll('button[data-k]').forEach(b => { const ok = !t || b.dataset.k.includes(t); b.style.display = ok ? '' : 'none'; if (ok) v++; });
+                sec.style.display = v ? '' : 'none';
+            });
+        }
+
+        function abrirModalEmojis(tipo = 'agregar', idItem = null) {
+            objetivoEmoji = tipo; productoEmojiIdActual = idItem;
+            document.getElementById('buscar-emoji').value = ''; filtrarEmojis('');
+            const sug = document.getElementById('bloque-sugerencias');
+            if (tipo === 'pendiente' && pendiente) {
+                sug.classList.remove('hidden');
+                document.getElementById('sug-titulo').textContent = `No encontré «${pendiente.nombre}». ¿Cuál se parece más?`;
+                const lista = document.getElementById('sug-lista'); lista.innerHTML = '';
+                similares(pendiente.nombre).forEach(it => {
+                    const b = document.createElement('button'); b.type = 'button';
+                    b.className = 'flex flex-col items-center px-2 py-1 bg-black border border-yellow-400/50 hover:bg-yellow-900/40 rounded-xl cursor-pointer';
+                    b.innerHTML = `<span class="text-2xl">${it.e}</span><span class="text-[9px] text-gray-400 uppercase">${it.n}</span>`;
+                    b.onclick = () => seleccionarEmoji(it.e);
+                    lista.appendChild(b);
+                });
+                document.getElementById('titulo-modal-emoji').textContent = "ELIGE EL EMOJI DEL PRODUCTO";
+            } else {
+                sug.classList.add('hidden');
+                document.getElementById('titulo-modal-emoji').textContent = "CATÁLOGO DE SUMINISTROS";
+            }
+            document.getElementById('modal-emojis').classList.remove('hidden');
+            document.getElementById('modal-emojis').classList.add('flex');
+        }
+
+        function cerrarModalEmojis() {
+            document.getElementById('modal-emojis').classList.remove('flex');
+            document.getElementById('modal-emojis').classList.add('hidden');
+            pendiente = null;
+        }
+
+        function seleccionarEmoji(emoji) {
+            if (objetivoEmoji === 'pendiente' && pendiente) {
+                const p = pendiente;
+                if (emoji !== '🛒') {
+                    aprendidos[sn(p.nombre)] = emoji;
+                    localStorage.setItem('super_emojis_aprendidos', JSON.stringify(aprendidos));
+                }
+                confirmarAgregar(p.nombre, p.precio, p.cantidad, emoji);
+            } else if (objetivoEmoji === 'agregar') {
+                emojiSeleccionadoActual = emoji; usuarioModificoEmojiManual = true;
+                document.getElementById('input-emoji-val').textContent = emoji;
+            } else if (objetivoEmoji === 'producto-existente') {
+                const item = listaCompras.find(i => i.id === productoEmojiIdActual);
+                if (item) { item.emoji = emoji; renderizarLista(); guardarTodo(); }
+            } else {
+                frecEmojiSeleccionado = emoji;
+                document.getElementById('frec-emoji-val').textContent = emoji;
+            }
+            cerrarModalEmojis();
+        }
+
+        function agregarProductoDirecto() {
+            const inputNombre = document.getElementById('input-nombre');
+            const nombre = inputNombre.value.trim();
+            const precio = parseFloat(document.getElementById('input-precio').value) || 0;
+            const cantidad = parseInt(document.getElementById('input-cantidad').value) || 1;
+            if (!nombre) { alert("Ingresa el nombre del objetivo."); inputNombre.focus(); return; }
+            if (!usuarioModificoEmojiManual) detectarEmojiAutomatico(nombre);
+            if (!usuarioModificoEmojiManual && !buscarEmoji(nombre)) {
+                pendiente = { nombre, precio, cantidad };
+                abrirModalEmojis('pendiente');
+                return;
+            }
+            confirmarAgregar(nombre, precio, cantidad, emojiSeleccionadoActual);
+        }
+
+        function confirmarAgregar(nombre, precio, cantidad, emoji) {
+            const existente = listaCompras.find(item => item.nombre.toLowerCase() === nombre.toLowerCase() && item.precio === precio);
+            if (existente) existente.cantidad += cantidad;
+            else listaCompras.push({ id: Date.now(), emoji, nombre, precio, cantidad });
+            document.getElementById('input-nombre').value = '';
+            document.getElementById('input-precio').value = '';
+            document.getElementById('input-cantidad').value = '1';
+            emojiSeleccionadoActual = '🛒'; usuarioModificoEmojiManual = false;
+            document.getElementById('input-emoji-val').textContent = '🛒';
+            document.getElementById('hint-emoji').textContent = '';
+            renderizarLista();
+            guardarTodo();
+        }
+
+        function agregarDesdeFrecuentes(id) {
+            if (modoEdicionFrecuentesActivo) return;
+            const freq = frecuentes.find(f => f.id === id);
+            if (!freq) return;
+
+            const existente = listaCompras.find(item => item.nombre.toLowerCase() === freq.nombre.toLowerCase() && item.precio === 0);
+            
+            if (existente) {
+                existente.cantidad += 1;
+            } else {
+                listaCompras.push({ id: Date.now(), emoji: freq.emoji, nombre: freq.nombre, precio: 0, cantidad: 1 });
+            }
+            renderizarLista();
+            guardarTodo();
+        }
+
+        function renderizarLista() {
+            const contSuper = document.getElementById('contenedor-lista-super');
+            const contCarrito = document.getElementById('contenedor-lista-carrito');
+            
+            contSuper.innerHTML = '';
+            contCarrito.innerHTML = '';
+            
+            let total = 0;
+            let hayEnSuper = false;
+            let hayEnCarrito = false;
+
+            listaCompras.forEach(item => {
+                const esCarrito = item.precio > 0;
+                
+                const div = document.createElement('div');
+                const colorBorde = esCarrito ? 'border-yellow-400/30 hover:border-yellow-300' : 'border-gray-600/50 hover:border-gray-400';
+                
+                div.className = `flex flex-col sm:flex-row sm:items-center justify-between p-3 rounded-2xl border transition gap-3 bg-black/60 ${colorBorde}`;
+                
+                if (!esCarrito) {
+                    hayEnSuper = true;
+                    div.innerHTML = `
+                        <div class="flex items-center gap-3 w-full">
+                            <button onclick="abrirModalEmojis('producto-existente', ${item.id})" class="text-3xl hover:scale-110 transition cursor-pointer flex-shrink-0" title="Cambiar emoji">${item.emoji}</button>
+                            <div class="flex-1 min-w-0">
+                                <h4 class="font-semibold text-sm sm:text-base text-gray-200 truncate uppercase tracking-wider">${item.nombre}</h4>
+                            </div>
+                        </div>
+                        <div class="flex items-center justify-between w-full sm:w-auto gap-3">
+                            <div class="flex items-center bg-gray-900 border border-gray-700 rounded-lg px-1 py-1">
+                                <button onclick="cambiarCantidad(${item.id}, -1)" class="text-gray-400 hover:text-white w-8 h-8 flex items-center justify-center font-bold text-xl cursor-pointer">-</button>
+                                <span class="px-2 font-bold w-6 text-center text-sm text-gray-300">${item.cantidad}</span>
+                                <button onclick="cambiarCantidad(${item.id}, 1)" class="text-gray-400 hover:text-white w-8 h-8 flex items-center justify-center font-bold text-xl cursor-pointer">+</button>
+                            </div>
+                            <button onclick="abrirModalPrecio(${item.id})" class="bg-gray-800 hover:bg-gray-700 text-yellow-400 border border-gray-600 text-xs font-bold px-3 py-2 rounded-xl shadow cursor-pointer flex-1 sm:flex-none text-center uppercase tracking-wider">
+                                ➕ Asegurar
+                            </button>
+                            <button onclick="eliminarItem(${item.id})" class="w-10 h-10 flex items-center justify-center text-red-500 hover:text-red-400 cursor-pointer text-sm bg-red-900/20 rounded-xl">✕</button>
+                        </div>
+                    `;
+                    contSuper.appendChild(div);
+                } else {
+                    hayEnCarrito = true;
+                    const subtotal = item.precio * item.cantidad;
+                    total += subtotal;
+
+                    div.innerHTML = `
+                        <div class="flex items-start sm:items-center gap-3 w-full">
+                            <button onclick="abrirModalEmojis('producto-existente', ${item.id})" class="text-2xl hover:scale-110 transition cursor-pointer flex-shrink-0" title="Cambiar emoji">${item.emoji}</button>
+                            <div class="flex-1 min-w-0">
+                                <h4 class="font-semibold text-sm text-white truncate uppercase tracking-wider">${item.nombre}</h4>
+                                <div class="flex flex-wrap items-center gap-2 mt-1">
+                                    <span class="text-[11px] text-yellow-400 font-bold">$${item.precio.toFixed(2)} c/u</span>
+                                    <button onclick="abrirModalPrecio(${item.id})" class="text-[9px] bg-gray-900 border border-yellow-600/40 text-yellow-400 px-1.5 py-0.5 rounded cursor-pointer uppercase tracking-wider">✏️ Editar</button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="flex items-center justify-between sm:justify-end w-full gap-3 sm:w-auto mt-2 sm:mt-0">
+                            <div class="flex items-center bg-gray-900 border border-yellow-600/30 rounded-lg px-1 py-1">
+                                <button onclick="cambiarCantidad(${item.id}, -1)" class="text-yellow-400 w-7 h-7 flex items-center justify-center font-bold text-lg cursor-pointer">-</button>
+                                <span class="px-1 font-bold w-6 text-center text-xs text-yellow-400">${item.cantidad}</span>
+                                <button onclick="cambiarCantidad(${item.id}, 1)" class="text-yellow-400 w-7 h-7 flex items-center justify-center font-bold text-lg cursor-pointer">+</button>
+                            </div>
+                            <span class="text-sm font-bold text-yellow-300 min-w-[60px] text-right">$${subtotal.toFixed(2)}</span>
+                            <button onclick="eliminarItem(${item.id})" class="w-8 h-8 flex items-center justify-center text-red-500 hover:text-red-400 cursor-pointer text-xs bg-red-900/20 rounded-lg">✕</button>
+                        </div>
+                    `;
+                    contCarrito.appendChild(div);
+                }
+            });
+
+            if (!hayEnSuper) {
+                contSuper.innerHTML = `<p class="text-center text-gray-600 text-xs py-3 uppercase tracking-widest">Sin objetivos pendientes.</p>`;
+            }
+            if (!hayEnCarrito) {
+                contCarrito.innerHTML = `<p class="text-center text-yellow-700/50 text-xs py-3 uppercase tracking-widest">Carrito vacío. Asegura los objetivos.</p>`;
+            }
+
+            document.getElementById('total-cuenta').textContent = total.toFixed(2);
+        }
+
+        function abrirModalPrecio(id) {
+            const item = listaCompras.find(i => i.id === id);
+            if (!item) return;
+            document.getElementById('modal-precio-id-item').value = item.id;
+            
+            const titulo = document.getElementById('modal-precio-titulo');
+            if(item.precio === 0) {
+                titulo.textContent = `Poner Precio a: ${item.nombre}`;
+            } else {
+                titulo.textContent = `Editar Precio: ${item.nombre}`;
+            }
+
+            document.getElementById('input-nuevo-precio-modal').value = item.precio > 0 ? item.precio.toFixed(2) : '';
+            
+            const modal = document.getElementById('modal-editar-precio');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            document.getElementById('input-nuevo-precio-modal').focus();
+        }
+
+        function cerrarModalPrecio() {
+            document.getElementById('modal-editar-precio').classList.remove('flex');
+            document.getElementById('modal-editar-precio').classList.add('hidden');
+        }
+
+        function guardarNuevoPrecioModal() {
+            const id = parseInt(document.getElementById('modal-precio-id-item').value);
+            const inputVal = document.getElementById('input-nuevo-precio-modal').value;
+            const nuevoPrecio = parseFloat(inputVal) || 0; 
+
+            const item = listaCompras.find(i => i.id === id);
+            if (item) {
+                item.precio = nuevoPrecio;
+                renderizarLista();
+                guardarTodo();
+            }
+            cerrarModalPrecio();
+        }
+
+        function cambiarCantidad(id, delta) {
+            const item = listaCompras.find(i => i.id === id);
+            if (item) {
+                item.cantidad += delta;
+                if (item.cantidad <= 0) eliminarItem(id);
+                else { renderizarLista(); guardarTodo(); }
+            }
+        }
+
+        function eliminarItem(id) {
+            listaCompras = listaCompras.filter(i => i.id !== id);
+            renderizarLista();
+            guardarTodo();
+        }
+
+        function toggleModoEdicionFrecuentes() {
+            modoEdicionFrecuentesActivo = !modoEdicionFrecuentesActivo;
+            const container = document.getElementById('form-frecuente-container');
+            const btn = document.getElementById('btn-editar-frecuentes');
+            if (modoEdicionFrecuentesActivo) {
+                container.classList.remove('hidden');
+                btn.textContent = '✖️ Cerrar Edición';
+                btn.className = 'text-xs bg-yellow-600/20 border border-yellow-400 px-3 py-1.5 rounded-lg text-yellow-400 transition cursor-pointer';
+                prepararNuevoFrecuente();
+            } else {
+                container.classList.add('hidden');
+                btn.textContent = '✏️ Editar';
+                btn.className = 'text-xs bg-gray-900 hover:bg-gray-800 border border-gray-600 px-3 py-1.5 rounded-lg text-gray-300 transition cursor-pointer';
+            }
+            renderizarFrecuentes();
+        }
+
+        function prepararNuevoFrecuente() {
+            editandoFrecuenteId = null;
+            document.getElementById('titulo-form-frec').textContent = "Añadir Suministro";
+            document.getElementById('frec-nombre').value = '';
+            frecEmojiSeleccionado = '🍎';
+            document.getElementById('frec-emoji-val').textContent = '🍎';
+        }
+
+        function guardarFrecuenteCustom() {
+            const nombre = document.getElementById('frec-nombre').value.trim();
+            const precio = 0; 
+            const emoji = frecEmojiSeleccionado;
+            
+            if (!nombre) return;
+
+            if (editandoFrecuenteId !== null) {
+                const freq = frecuentes.find(f => f.id === editandoFrecuenteId);
+                if (freq) { freq.nombre = nombre; freq.precio = precio; freq.emoji = emoji; }
+            } else {
+                frecuentes.push({ id: Date.now(), emoji, nombre, precio });
+            }
+            prepararNuevoFrecuente();
+            renderizarFrecuentes();
+            guardarTodo();
+        }
+
+        function editarFrecuente(id) {
+            const freq = frecuentes.find(f => f.id === id);
+            if (!freq) return;
+            editandoFrecuenteId = id;
+            document.getElementById('form-frecuente-container').classList.remove('hidden');
+            document.getElementById('titulo-form-frec').textContent = "Editando Suministro";
+            document.getElementById('frec-nombre').value = freq.nombre;
+            frecEmojiSeleccionado = freq.emoji;
+            document.getElementById('frec-emoji-val').textContent = freq.emoji;
+        }
+
+        function eliminarFrecuente(id) {
+            frecuentes = frecuentes.filter(f => f.id !== id);
+            renderizarFrecuentes();
+            guardarTodo();
+        }
+
+        function cancelarEdicionFrec() {
+            prepararNuevoFrecuente();
+            document.getElementById('form-frecuente-container').classList.add('hidden');
+        }
+
+        function renderizarFrecuentes() {
+            const contenedor = document.getElementById('frecuentes-grid');
+            contenedor.innerHTML = '';
+            frecuentes.filter(f => sn(f.nombre).includes(sn(filtroFrec))).forEach(freq => {
+                const card = document.createElement('div');
+                card.className = `flex flex-col justify-between p-3 sm:p-3.5 bg-black/60 border border-gray-700 hover:border-yellow-400/50 rounded-2xl transition shadow cursor-pointer text-center relative group min-h-[90px] sm:min-h-[105px]`;
+                card.onclick = () => agregarDesdeFrecuentes(freq.id);
+
+                let botonesEdicion = '';
+                if (modoEdicionFrecuentesActivo) {
+                    botonesEdicion = `
+                        <div class="absolute top-1 right-1 flex gap-1 z-10" onclick="event.stopPropagation()">
+                            <button onclick="editarFrecuente(${freq.id})" class="text-[10px] bg-yellow-900/50 border border-yellow-700 text-yellow-400 p-1.5 rounded-lg cursor-pointer">✏️</button>
+                            <button onclick="eliminarFrecuente(${freq.id})" class="text-[10px] bg-red-900/50 border border-red-700 text-red-500 p-1.5 rounded-lg cursor-pointer">✕</button>
+                        </div>
+                    `;
+                }
+
+                card.innerHTML = `
+                    ${botonesEdicion}
+                    <div class="text-3xl sm:text-3xl mb-1">${freq.emoji}</div>
+                    <div>
+                        <h4 class="font-semibold text-xs sm:text-xs text-gray-200 truncate px-1 uppercase tracking-wider">${freq.nombre}</h4>
+                        <p class="text-[9px] sm:text-[10px] text-gray-500 font-bold mt-1 uppercase tracking-widest">A la lista</p>
+                    </div>
+                `;
+                contenedor.appendChild(card);
+            });
+        }
+
+        const _ePNG = {};
+        function emojiPNG(e) {
+            if (_ePNG[e]) return _ePNG[e];
+            const c = document.createElement('canvas'); c.width = c.height = 72;
+            const g = c.getContext('2d');
+            g.font = '52px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
+            g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(e, 36, 40);
+            return (_ePNG[e] = c.toDataURL('image/png'));
+        }
+
+        function descargarTicketPDF() {
+            const carrito = listaCompras.filter(i => i.precio > 0), pend = listaCompras.filter(i => i.precio === 0);
+            if (!listaCompras.length) { alert("Base de datos vacía. Agrega objetivos para generar el reporte de Industrias Wayne."); return; }
+            const { jsPDF } = window.jspdf, doc = new jsPDF({ unit: 'mm', format: 'a4' });
+            const W = 210, H = 297, Y = [253, 224, 71];
+            const lt = z => z.replace(/[^\x20-\x7E\u00A1-\u00FF]/g, '').trim();
+            const titulo = lt(tituloApp) || 'BAT-LISTA';
+            const d = document.querySelector('.bat-svg path').getAttribute('d');
+            const op = o => doc.setGState(new doc.GState({ opacity: o }));
+            let sd = 1; const rnd = () => (sd = (sd * 9301 + 49297) % 233280) / 233280;
+
+            // Dibuja el logo del murciélago con el mismo trazo del código
+            function bat(ox, oy, sc) {
+                const t = d.match(/[MCLZ]|-?\d+\.?\d*/g), segs = []; let i = 0, cx = 0, cy = 0, sx = 0, sy = 0;
+                const P = (x, y) => [ox + x * sc, oy + y * sc];
+                while (i < t.length) {
+                    const c = t[i++];
+                    if (c === 'M') { const m = P(+t[i++], +t[i++]); sx = cx = m[0]; sy = cy = m[1]; }
+                    else if (c === 'C') { const a = P(+t[i++], +t[i++]), b = P(+t[i++], +t[i++]), e = P(+t[i++], +t[i++]); segs.push([a[0] - cx, a[1] - cy, b[0] - cx, b[1] - cy, e[0] - cx, e[1] - cy]); cx = e[0]; cy = e[1]; }
+                    else if (c === 'L') { const e = P(+t[i++], +t[i++]); segs.push([e[0] - cx, e[1] - cy]); cx = e[0]; cy = e[1]; }
+                }
+                doc.lines(segs, sx, sy, [1, 1], 'F', true);
+            }
+
+            function fondo(n) {
+                op(1); doc.setFillColor(4, 6, 12); doc.rect(0, 0, W, H, 'F');
+                sd = n * 17 + 3; doc.setDrawColor(150, 175, 215); doc.setLineWidth(.12); op(.3);
+                for (let i = 0; i < 150; i++) { const x = rnd() * (W + 20), y = rnd() * H; doc.line(x, y, x - 2, y + 8); }
+                [[[16, 30], [14, 20, 38], .12], [[9, 22], [2, 4, 9], .2]].forEach(([hh, col, wp]) => {
+                    op(1); let x = -4;
+                    while (x < W) {
+                        const w = 7 + rnd() * 8, h = hh[0] + rnd() * (hh[1] - hh[0]);
+                        doc.setFillColor(...col); doc.rect(x, H - h, w, h, 'F'); doc.setFillColor(...Y);
+                        for (let wy = H - h + 2; wy < H - 4; wy += 2.8) for (let wx = x + 1.3; wx < x + w - 1.5; wx += 2.3) if (rnd() < wp) doc.rect(wx, wy, .9, 1.3, 'F');
+                        x += w + rnd() * 1.5;
+                    }
+                });
+                doc.setFillColor(0, 0, 0); doc.rect(0, H - 9, W, 9, 'F'); doc.setFillColor(...Y); doc.rect(0, H - 9, W, .8, 'F');
+                doc.setFont('helvetica', 'bold');
+                if (n === 1) {
+                    doc.setFillColor(...Y);
+                    op(.08); doc.ellipse(W / 2, 40, 62, 36, 'F'); op(.16); doc.ellipse(W / 2, 40, 46, 27, 'F'); op(1); doc.ellipse(W / 2, 40, 27, 18, 'F');
+                    doc.setFillColor(0, 0, 0); bat(W / 2 - 17, 31.6, .17);
+                    op(.45); doc.setDrawColor(190, 215, 255); doc.setLineWidth(1.8); doc.lines([[-6, 13], [6, 2], [-10, 18], [6, 2], [-12, 22]], 168, 0, [1, 1], 'S');
+                    op(1); doc.setLineWidth(.4); doc.setDrawColor(240, 246, 255); doc.lines([[-6, 13], [6, 2], [-10, 18], [6, 2], [-12, 22]], 168, 0, [1, 1], 'S');
+                    doc.setFontSize(Math.min(28, 330 / titulo.length)); doc.setTextColor(...Y); doc.text(titulo, W / 2, 72, { align: 'center' });
+                    doc.setFontSize(8); doc.setTextColor(160, 170, 190);
+                    doc.text('REPORTE CONFIDENCIAL  //  ' + new Date().toLocaleString('es-MX', { dateStyle: 'full', timeStyle: 'short' }).toUpperCase(), W / 2, 79, { align: 'center' });
+                    doc.setFillColor(...Y); doc.rect(14, 84, 182, .8, 'F');
+                } else {
+                    doc.setFillColor(...Y); bat(14, 6, .09);
+                    doc.setFontSize(12); doc.setTextColor(...Y); doc.text(titulo, 36, 14);
+                    doc.rect(14, 22, 182, .8, 'F');
+                }
+                op(1);
+            }
+
+            let pintada = 1; fondo(1);
+            const mk = (items, head, body, cols, yy) => doc.autoTable({
+                startY: yy, head: [head], body, theme: 'grid', margin: { top: 30, bottom: 44, left: 14, right: 14 },
+                styles: { fontSize: 10, cellPadding: 3, textColor: [235, 235, 235], fillColor: [12, 17, 28], lineColor: [90, 80, 20], lineWidth: .15, fontStyle: 'bold', valign: 'middle' },
+                headStyles: { fillColor: Y, textColor: [0, 0, 0], fontSize: 9 }, alternateRowStyles: { fillColor: [22, 29, 46] }, columnStyles: cols,
+                willDrawPage: h => { if (h.pageNumber > pintada) { pintada = h.pageNumber; fondo(pintada); } },
+                didDrawCell: h => { if (h.section === 'body' && h.column.index === 0) doc.addImage(emojiPNG(items[h.row.index].emoji), 'PNG', h.cell.x + 4.5, h.cell.y + (h.cell.height - 7) / 2, 7, 7); }
+            });
+            const nuevaPag = () => { doc.addPage(); pintada = doc.getNumberOfPages(); fondo(pintada); };
+            const sec = (t, yy) => {
+                if (yy > H - 80) { nuevaPag(); yy = 32; }
+                doc.setFillColor(...Y); doc.rect(14, yy, 3, 8, 'F'); doc.setFont('helvetica', 'bold'); doc.setFontSize(13); doc.setTextColor(...Y); doc.text(t, 20, yy + 6.2);
+                return yy + 12;
+            };
+
+            let y = 92, total = 0, unidades = listaCompras.reduce((a, i) => a + i.cantidad, 0);
+            if (carrito.length) {
+                y = sec('CARRITO ASEGURADO', y);
+                const body = carrito.map(it => { const sub = it.precio * it.cantidad; total += sub; return ['', lt(it.nombre).toUpperCase(), String(it.cantidad), '$' + it.precio.toFixed(2), '$' + sub.toFixed(2)]; });
+                mk(carrito, ['', 'OBJETIVO', 'CANT.', 'COSTO UNIT.', 'SUBTOTAL'], body, { 0: { cellWidth: 16, halign: 'center' }, 2: { halign: 'center', cellWidth: 20 }, 3: { halign: 'right' }, 4: { halign: 'right', textColor: Y } }, y);
+                y = doc.lastAutoTable.finalY + 12;
+            }
+            if (pend.length) {
+                y = sec('OBJETIVOS PENDIENTES', y);
+                mk(pend, ['', 'OBJETIVO', 'CANT.', 'ESTADO'], pend.map(it => ['', lt(it.nombre).toUpperCase(), String(it.cantidad), 'PENDIENTE']),
+                    { 0: { cellWidth: 16, halign: 'center' }, 2: { halign: 'center', cellWidth: 20 }, 3: { halign: 'right', textColor: [255, 120, 90] } }, y);
+                y = doc.lastAutoTable.finalY + 12;
+            }
+            if (y > H - 78) { nuevaPag(); y = 34; }
+            doc.setFillColor(...Y); doc.roundedRect(14, y, 182, 30, 3, 3, 'F');
+            doc.setFillColor(0, 0, 0); bat(18, y + 9.5, .11);
+            doc.setFont('helvetica', 'bold'); doc.setTextColor(0, 0, 0);
+            doc.setFontSize(9); doc.text('FONDOS WAYNE UTILIZADOS', 46, y + 11);
+            doc.setFontSize(7.5); doc.text(`${carrito.length} ASEGURADOS  ·  ${pend.length} PENDIENTES  ·  ${unidades} UNIDADES`, 46, y + 21);
+            doc.setFontSize(24); doc.text('$' + total.toFixed(2), 192, y + 19, { align: 'right' });
+
+            const N = doc.getNumberOfPages();
+            for (let p = 1; p <= N; p++) {
+                doc.setPage(p); op(1); doc.setFont('helvetica', 'bold'); doc.setFontSize(7.5);
+                doc.setTextColor(...Y); doc.text('INDUSTRIAS WAYNE * RUISUCHIBI42', W / 2, H - 3.4, { align: 'center' });
+                doc.setTextColor(150, 160, 180); doc.text('GOTHAM CITY // BATICOMPUTADORA', 14, H - 3.4); doc.text(`PAG. ${p}/${N}`, W - 14, H - 3.4, { align: 'right' });
+            }
+            doc.setPage(1); op(.08); doc.setTextColor(...Y); doc.setFontSize(46); doc.text('CONFIDENCIAL', 52, 190, { angle: 35 }); op(1);
+
+            doc.save(`Bat_Reporte_${titulo.replace(/\s+/g, '_')}_${new Date().toISOString().slice(0, 10)}.pdf`);
+        }
+    </script>
+    <script>
+(function () {
+    const $ = id => document.getElementById(id);
+    // Textura de nubes (se genera una vez, es repetible sin costuras)
+    (function () {
+        const c = document.createElement('canvas'); c.width = 1024; c.height = 420; const g = c.getContext('2d');
+        for (let i = 0; i < 220; i++) {
+            const x = Math.random() * 1024, y = 40 + Math.random() * 340, r = 40 + Math.random() * 110, a = .05 + Math.random() * .09, l = 60 + Math.random() * 40;
+            [0, -1024, 1024].forEach(o => {
+                const gr = g.createRadialGradient(x + o, y, 0, x + o, y, r);
+                gr.addColorStop(0, `rgba(${l},${l + 8},${l + 22},${a})`); gr.addColorStop(1, 'rgba(0,0,0,0)');
+                g.fillStyle = gr; g.beginPath(); g.arc(x + o, y, r, 0, 7); g.fill();
+            });
+        }
+        const st = document.createElement('style'); st.id = 'nubes-style';
+        st.textContent = `.cl-tex{background-image:url(${c.toDataURL('image/png')})}`; document.head.appendChild(st);
+    })();
+
+    const rc = $('rain'), rg = rc.getContext('2d'), cc = $('city'), bc = $('bolt'), bg = bc.getContext('2d'), fl = $('flash');
+    let gotas = [], aw = 0, ah = 0;
+    const nueva = ini => { const z = Math.random(); return { x: Math.random() * (rc.width + 200) - 100, y: ini ? Math.random() * rc.height : -20, l: 10 + z * 22, v: 12 + z * 20, a: .15 + z * .35, w: .6 + z * .9 }; };
+
+    function ciudad() {
+        const W = cc.width = innerWidth, H = cc.height = Math.round(Math.min(innerHeight * .42, 420)), g = cc.getContext('2d');
+        [{ col: '#0b1220', alt: .55, w: [26, 60], win: .05 }, { col: '#070b14', alt: .4, w: [30, 70], win: .12 }, { col: '#02040a', alt: .26, w: [40, 90], win: .18 }].forEach(L => {
+            let x = -10;
+            while (x < W) {
+                const bw = L.w[0] + Math.random() * (L.w[1] - L.w[0]), bh = H * L.alt * (.35 + Math.random() * .65);
+                g.fillStyle = L.col; g.fillRect(x, H - bh, bw, bh);
+                if (Math.random() < .18) g.fillRect(x + bw * .45, H - bh - 18, 3, 18);
+                if (Math.random() < .12) { g.beginPath(); g.moveTo(x, H - bh); g.lineTo(x + bw / 2, H - bh - 30); g.lineTo(x + bw, H - bh); g.fill(); }
+                for (let wy = H - bh + 8; wy < H - 6; wy += 10) for (let wx = x + 5; wx < x + bw - 6; wx += 9) if (Math.random() < L.win) {
+                    g.fillStyle = Math.random() < .8 ? 'rgba(253,224,71,.75)' : 'rgba(255,255,255,.6)'; g.fillRect(wx, wy, 3, 4); g.fillStyle = L.col;
+                }
+                x += bw + Math.random() * 4;
+            }
+        });
+    }
+    function ajustar() {
+        if (innerWidth === aw && Math.abs(innerHeight - ah) < 120) return;
+        aw = innerWidth; ah = innerHeight;
+        rc.width = bc.width = innerWidth; rc.height = bc.height = innerHeight;
+        gotas = Array.from({ length: Math.min(500, Math.floor(innerWidth * innerHeight / 3200)) }, () => nueva(true));
+        ciudad();
+    }
+    function lluvia() {
+        rg.clearRect(0, 0, rc.width, rc.height); rg.lineCap = 'round';
+        gotas.forEach((d, i) => {
+            rg.strokeStyle = `rgba(170,195,230,${d.a})`; rg.lineWidth = d.w;
+            rg.beginPath(); rg.moveTo(d.x, d.y); rg.lineTo(d.x - d.l * .25, d.y + d.l); rg.stroke();
+            d.y += d.v; d.x -= d.v * .25;
+            if (d.y > rc.height) gotas[i] = nueva();
+        });
+        requestAnimationFrame(lluvia);
+    }
+
+    // Rayos ramificados + destello que ilumina las nubes
+    function seg(x, y, a, n, w) {
+        if (w < .6) return;
+        const br = []; bg.beginPath(); bg.moveTo(x, y);
+        for (let i = 0; i < n; i++) {
+            x += Math.sin(a) * 14 + (Math.random() - .5) * 26; y += Math.cos(a) * 14 + Math.random() * 10; bg.lineTo(x, y);
+            if (Math.random() < .08) br.push([x, y, a + (Math.random() - .5) * 1.6, n * .5 | 0, w * .6]);
+        }
+        bg.lineWidth = w; bg.stroke(); br.forEach(b => seg(...b));
+    }
+    function rayo() {
+        bg.clearRect(0, 0, bc.width, bc.height);
+        bg.strokeStyle = 'rgba(230,240,255,.95)'; bg.shadowColor = '#9cc4ff'; bg.shadowBlur = 25;
+        seg(bc.width * (.1 + Math.random() * .8), -10, (Math.random() - .5) * .3, 28 + (Math.random() * 14 | 0), 3);
+        bc.style.opacity = 1; fl.style.opacity = .55;
+        setTimeout(() => fl.style.opacity = .1, 90);
+        setTimeout(() => fl.style.opacity = .75, 170);
+        setTimeout(() => { fl.style.opacity = 0; bc.style.opacity = 0; }, 330);
+        truenoSonido();
+        setTimeout(rayo, 4000 + Math.random() * 8000);
+    }
+
+    // Trueno sintetizado (apagado por defecto: los navegadores piden un clic para activar audio)
+    let audio = null, sonido = false;
+    window.toggleTruenos = function () {
+        sonido = !sonido; $('btn-truenos').textContent = sonido ? '🔊 Truenos ON' : '🔇 Truenos';
+        if (sonido && !audio) audio = new (window.AudioContext || window.webkitAudioContext)();
+        if (audio && audio.state === 'suspended') audio.resume();
+    };
+    function truenoSonido() {
+        if (!sonido || !audio) return;
+        setTimeout(() => {
+            const dur = 2.8, b = audio.createBuffer(1, audio.sampleRate * dur, audio.sampleRate), x = b.getChannelData(0);
+            for (let i = 0; i < x.length; i++) x[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / x.length, 2.2) * (.6 + .4 * Math.sin(i / 900));
+            const src = audio.createBufferSource(); src.buffer = b;
+            const f = audio.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 160;
+            const v = audio.createGain(); v.gain.value = 2.2;
+            src.connect(f); f.connect(v); v.connect(audio.destination); src.start();
+        }, 400 + Math.random() * 900);
+    }
+
+    addEventListener('resize', ajustar);
+    ajustar(); lluvia(); setTimeout(rayo, 2500);
+})();
+    </script>
+</body>
+</html>
